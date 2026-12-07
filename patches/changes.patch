@@ -1,8 +1,8 @@
 diff --git a/src/hub/dataSources/HistoricalDataSource.ts b/src/hub/dataSources/HistoricalDataSource.ts
-index cf8ec5fd..8ab61931 100644
+index f70d55db..2611b450 100644
 --- a/src/hub/dataSources/HistoricalDataSource.ts
 +++ b/src/hub/dataSources/HistoricalDataSource.ts
-@@ -69,7 +69,8 @@ export class HistoricalDataSource {
+@@ -132,7 +132,8 @@ export class HistoricalDataSource {
      keyPrefix: string,
      statusCallback: (status: HistoricalDataSourceStatus) => void,
      progressCallback: (progress: number) => void,
@@ -12,7 +12,7 @@ index cf8ec5fd..8ab61931 100644
    ) {
      this.log = log;
      this.path = path;
-@@ -83,7 +84,15 @@ export class HistoricalDataSource {
+@@ -146,7 +147,15 @@ export class HistoricalDataSource {
        this.path = this.path.slice(0, -8) + "dslog";
      }
      this.setStatus(HistoricalDataSourceStatus.Reading);
@@ -30,10 +30,10 @@ index cf8ec5fd..8ab61931 100644
      // Update field request periodically
      this.fieldRequestInterval = window.setInterval(() => this.updateFieldRequest(), 50);
 diff --git a/src/hub/hub.ts b/src/hub/hub.ts
-index deb472c2..4531d16a 100644
+index e4d30d59..043ef92f 100644
 --- a/src/hub/hub.ts
 +++ b/src/hub/hub.ts
-@@ -288,10 +288,8 @@ window.requestAnimationFrame(periodic);
+@@ -307,10 +307,8 @@ window.requestAnimationFrame(periodic);
  // DATA SOURCE HANDLING
  
  function checkLiveAutoStart() {
@@ -46,7 +46,7 @@ index deb472c2..4531d16a 100644
  }
  
  window.getLoadingFields = () => {
-@@ -1000,9 +998,128 @@ async function handleMainMessage(message: NamedMessage) {
+@@ -1055,9 +1053,128 @@ async function handleMainMessage(message: NamedMessage) {
        }
        window.selection.setSelectedTime(scaleValue(message.data, [0, 1], range));
        break;
@@ -178,75 +178,55 @@ index deb472c2..4531d16a 100644
 +}
 \ No newline at end of file
 diff --git a/src/main/lite/main.ts b/src/main/lite/main.ts
-index fab596f5..361f6771 100644
+index 25dccb71..2578edb2 100644
 --- a/src/main/lite/main.ts
 +++ b/src/main/lite/main.ts
-@@ -374,7 +374,9 @@ async function handleHubMessage(message: NamedMessage) {
-         });
-       }
-       break;
--
-+    case "open-link":
-+      window.open(message.data, "_blank");
-+      break;
-     case "open-link":
-       window.open(message.data, "_blank");
-       break;
-@@ -431,41 +433,11 @@ async function handleHubMessage(message: NamedMessage) {
-             if (prefsRaw !== null) mergePreferences(prefs, JSON.parse(prefsRaw));
-             menuItems = [
-               {
--                content: `Open Log (\u21e7 ${modifier} O)`,
--                callback() {
--                  openDownload();
--                }
--              },
--              {
--                content: `Connect Live (${modifier} K)`,
-+                content: `Open Log From Google Drive (\u21e7 ${modifier} O)`,
-                 callback() {
--                  sendMessage(hubPort, "start-live", DISTRIBUTION === Distribution.LiteDS ? "ds" : "robot");
-+                  openDownloadFromGoogle();
-                 }
-               },
--              ...(DISTRIBUTION === Distribution.LiteDS
--                ? []
--                : [
--                    {
--                      content: "Set Live Mode",
--                      items: LITE_ALLOWED_LIVE_MODES.map((liveMode: LiveMode) => {
--                        return {
--                          content: (prefs.liveMode === liveMode ? "\u2714 " : "") + getLiveModeName(liveMode),
--                          callback() {
--                            prefs.liveMode = liveMode;
--                            localStorage.setItem(LocalStorageKeys.PREFS, JSON.stringify(prefs));
--                            sendMessage(hubPort, "set-preferences", prefs);
--                            sendMessage(hubPort, "start-live", "robot");
--                          }
--                        };
--                      })
--                    },
--                    {
--                      content: `Upload Asset`,
--                      callback() {
--                        openUploadAsset();
+@@ -691,41 +691,11 @@ async function handleHubMessage(message: NamedMessage) {
+               if (prefsRaw !== null) mergePreferences(prefs, JSON.parse(prefsRaw));
+               menuItems = [
+                 {
+-                  content: t("menu.file.openLog", { shortcut: `\u21e7 ${modifier} O` }),
++                  content: `Open Log From Google Drive (\u21e7 ${modifier} O)`,
+                   callback() {
+-                    openDownload();
++                    openDownloadFromGoogle();
+                   }
+                 },
+-                {
+-                  content: t("menu.file.connectRobotShortcut", { shortcut: `${modifier} K` }),
+-                  callback() {
+-                    sendMessage(hubPort, "start-live", DISTRIBUTION === Distribution.LiteDS ? "ds" : "robot");
+-                  }
+-                },
+-                ...(DISTRIBUTION === Distribution.LiteDS
+-                  ? []
+-                  : [
+-                      {
+-                        content: t("menu.app.setLiveMode"),
+-                        items: LITE_ALLOWED_LIVE_MODES.map((liveMode: LiveMode) => {
+-                          return {
+-                            content: (prefs.liveMode === liveMode ? "\u2714 " : "") + getLiveModeName(liveMode),
+-                            callback() {
+-                              prefs.liveMode = liveMode;
+-                              localStorage.setItem(LocalStorageKeys.PREFS, JSON.stringify(prefs));
+-                              sendMessage(hubPort, "set-preferences", prefs);
+-                              sendMessage(hubPort, "start-live", "robot");
+-                            }
+-                          };
+-                        })
+-                      },
+-                      {
+-                        content: t("uploadAsset.menuTitle"),
+-                        callback() {
+-                          openUploadAsset();
+-                        }
 -                      }
--                    }
--                  ])
-             ];
+-                    ])
+               ];
+             }
              break;
- 
-@@ -1221,7 +1193,7 @@ function processKeydown(event: KeyboardEvent): boolean {
-   let modifier = event.metaKey || event.ctrlKey;
-   let lowerKey = event.key.toLowerCase();
-   if (event.shiftKey && modifier && lowerKey === "o") {
--    openDownload();
-+    openDownloadFromGoogle();
-   } else if (!event.shiftKey && modifier && lowerKey === "k") {
-     sendMessage(hubPort, "start-live", false);
-   } else if (!event.shiftKey && modifier && lowerKey === "\\") {
-@@ -1376,3 +1348,135 @@ window.addEventListener("load", () => {
-     }
+@@ -1710,3 +1680,135 @@ window.addEventListener("load", () => {
+     sendMessage(hubPort, "set-preferences", prefs);
    }
  });
 +
