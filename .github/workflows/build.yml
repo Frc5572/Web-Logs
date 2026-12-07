@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  NODE_VERSION: "22"
-  EMSCRIPTEN_VERSION: "4.0.12"
+  NODE_VERSION: "24.x"
+  EMSCRIPTEN_VERSION: "7.0.1"
 
 jobs:
   build:
