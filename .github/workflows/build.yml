@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  NODE_VERSION: "22"
-  EMSCRIPTEN_VERSION: "4.0.12"
+  NODE_VERSION: "24.x"
+  EMSCRIPTEN_VERSION: "7.0.1"
 
 jobs:
   build:
@@ -39,12 +39,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          if [[ ! "${{ steps.upstream.outputs.ref }}" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::ADVANTAGESCOPE_REF must be a 40-character commit SHA"
+          
+          if [[ ! "${{ steps.upstream.outputs.ref }}" =~ ^([0-9a-f]{40}|v[0-9]{2}\.[0-9]+\.[0-9]+(-(alpha|beta)-[123])?)$ ]]; then
+            echo "::error::ADVANTAGESCOPE_REF must be a 40-character commit SHA or a version tag (e.g. v27.0.0, v27.0.0-alpha-1, v27.0.0-beta-2)"
             exit 1
           fi
-
+  
       - name: Clone AdvantageScope
         shell: bash
         run: |
@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ACTUAL="$(git rev-parse HEAD)"
+          ACTUAL="$(git describe --tags --exact-match 2>/dev/null || git rev-parse HEAD)"
           EXPECTED="${{ steps.upstream.outputs.ref }}"
 
           if [[ "$ACTUAL" != "$EXPECTED" ]]; then
