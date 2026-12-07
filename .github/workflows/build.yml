@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ACTUAL="$(git rev-parse HEAD)"
+          ACTUAL="$(git describe --tags --exact-match 2>/dev/null || git rev-parse HEAD)"
           EXPECTED="${{ steps.upstream.outputs.ref }}"
 
           if [[ "$ACTUAL" != "$EXPECTED" ]]; then
